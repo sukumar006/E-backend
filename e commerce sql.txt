@@ -1,0 +1,72 @@
+CREATE DATABASE IF NOT EXISTS ecommerce_db;
+USE ecommerce_db;
+
+CREATE TABLE orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100),
+  address1 VARCHAR(255),
+  address2 VARCHAR(255),
+  city VARCHAR(100),
+  state VARCHAR(100),
+  zip VARCHAR(20),
+  subtotal DECIMAL(10,2),
+  shipping DECIMAL(10,2),
+  tax DECIMAL(10,2),
+  total DECIMAL(10,2),
+  payment_method VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE order_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT,
+  product_id INT,
+  name VARCHAR(255),
+  price DECIMAL(10,2),
+  quantity INT,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+ 
+ 
+
+ 
+
+select * from orders;
+select * from order_items;
+
+
+delimiter $$
+create procedure full_detail()
+begin
+SELECT o.id AS order_id, o.name, o.total, i.product_id, i.name AS product_name, i.quantity, i.price
+FROM orders o
+JOIN order_items i ON o.id = i.order_id;
+end;
+delimiter;
+
+call full_detail();
+
+DELIMITER $$
+CREATE PROCEDURE Customer_buy_products()
+BEGIN
+    SELECT 
+        o.id AS order_id,
+        o.name AS customer_name,
+        o.total AS order_total,
+        GROUP_CONCAT(
+            CONCAT(
+                i.name, ' (Qty: ', i.quantity, ', Price: ', i.price, ')'
+            ) SEPARATOR ' | '
+        ) AS products
+    FROM orders o
+    JOIN order_items i 
+        ON o.id = i.order_id
+    GROUP BY o.id, o.name, o.total;
+END$$
+DELIMITER ;
+
+
+call Customer_buy_products();
+
+
+
